@@ -55,4 +55,3 @@ full Google Photos export schema.
 ## License
 
 No license has been selected yet.
-
