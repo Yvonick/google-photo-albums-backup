@@ -31,7 +31,7 @@ The web app can offer a Google-account-oriented flow, but it should be honest:
 | Location/map enrichments | Optional live-page capture | Low | Takeout representation and ordering are undocumented |
 | Album description | Takeout album metadata | Medium | Must distinguish description from interleaved text enrichments |
 
-â€œLikelyâ€ is deliberately not â€œsupported.â€ The first engineering spike must
+"Likely" is deliberately not "supported." The first engineering spike must
 replace these assumptions with evidence from current exports.
 
 ## Why the Google Photos APIs are insufficient
