@@ -53,7 +53,7 @@ different niche: treat albums as authored documents and shared histories. The
 primary artifact would be a small, versioned manifest that records album
 entries, social activity, source provenance, and known gaps.
 
-The UI should say â€œConnect to Googleâ€ only if it accurately explains the data
+The UI should say "Connect to Google" only if it accurately explains the data
 flow. In the MVP, account connection can launch or guide the Takeout export,
 but the actual album data arrives through user-selected Takeout ZIP files. The
 app should not imply that OAuth itself grants full-library access.
