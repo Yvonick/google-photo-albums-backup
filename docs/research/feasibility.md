@@ -90,4 +90,3 @@ album edit to determine whether identifiers are stable.
   user-initiated browser capture companion for order/enrichments.
 - If comments or likes are absent or incomplete, document them as unsupported;
   do not scrape private endpoints or promise a complete history.
-
