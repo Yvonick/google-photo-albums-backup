@@ -72,4 +72,3 @@ Tool capabilities are based on their own repositories or product
 documentation. Claims about missing Takeout ordering and enrichment placement
 must still be validated against fresh sample exports; Google does not publish a
 complete Google Photos Takeout schema.
-
