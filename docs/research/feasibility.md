@@ -6,17 +6,25 @@ Research date: 2026-08-11
 
 Use Google Takeout as the primary source and process it locally in the browser.
 Do not build the MVP on the Photos Library API: Google explicitly limits its
-read operations to content created by the same app.
+read operations to content created by the same app. The implemented MVP uses
+Takeout's **Add to Drive** delivery method so the archive does not need to be
+manually downloaded and reopened.
 
 The web app can offer a Google-account-oriented flow, but it should be honest:
 
 1. Open or explain the Google Takeout flow for Google Photos.
-2. Wait for the user to download the archive from Google.
-3. Let the user select the ZIP parts with the File System Access API or file
-   picker.
-4. Stream entries, retain only structural metadata in memory, and never upload
-   media bytes by default.
-5. Generate a coverage report and a small architecture manifest.
+2. Ask the user to choose **Add to Drive** and **ZIP**, then wait for Google to
+   create the archive.
+3. Use Google Identity Services and Drive Picker with `drive.file` so the user
+   grants access only to selected ZIP parts.
+4. Use authenticated HTTP byte ranges from a Web Worker to read the ZIP index,
+   JSON sidecars, and optional JPEG EXIF prefixes directly from Drive.
+5. Retain only structural metadata in memory and never persist media bytes.
+6. Generate a coverage report and a small architecture manifest.
+
+The app still cannot initiate Takeout or receive a temporary Takeout email link
+through an API. The archive must first exist in the user's Drive. It counts
+against that account's Drive storage until the user deletes it.
 
 ## Field coverage matrix
 
