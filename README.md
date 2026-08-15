@@ -1,56 +1,101 @@
 # Google Photo Albums backup
 
-An architecture-only backup tool for Google Photos albums.
+A privacy-first web tool that backs up Google Photos album architecture without
+storing the photo or video files themselves.
 
-The project aims to preserve the structure and social context of albums without
-copying the photo or video binaries themselves. A backup should be portable,
-human-readable, and explicit about anything Google did not make available.
+The MVP uses Google Takeout's **Add to Drive** delivery option, Google Identity
+Services, and Google Drive Picker. The Takeout ZIPs remain in Drive. A Web
+Worker makes authenticated byte-range requests directly from the browser,
+reads ZIP indexes and metadata sidecars, optionally inspects small JPEG EXIF
+prefixes, and produces a compact JSON manifest.
 
-## Discovery status
+## What the MVP preserves
 
-Research completed on 2026-08-11 found an important platform constraint: since
-31 March 2025, the Google Photos Library API can only list albums and media
-created by the requesting app. It cannot enumerate a person's existing Google
-Photos albums. The Picker API only exposes media that the user selects and does
-not expose the complete album architecture.
+- Album names, descriptions, and album-folder membership
+- Media filenames, file sizes, and Takeout paths
+- Google Photos source URLs when present in Takeout sidecars
+- Photo descriptions, timestamps, and location objects
+- Raw Takeout JSON so undocumented fields are not silently discarded
+- Detected comments, likes, reactions, and enrichment-shaped fields
+- JPEG EXIF identity hints such as capture time, dimensions, camera model, and
+  camera serial number when present
+- Field limitations and provenance warnings
 
-The recommended MVP is therefore a privacy-first, local Takeout parser:
+Takeout does not document that ZIP entry order equals manual Google Photos
+album order. The manifest therefore preserves observed archive order but marks
+it as unverified. EXIF is also only an identity hint, not a guaranteed unique
+identifier; a Google Photos URL is preferred.
 
-1. Explain the limitation and send the signed-in user to Google Takeout with
-   Google Photos selected.
-2. Let the user open the downloaded ZIP files in the web app.
-3. Parse metadata locally in the browser and ignore media bytes.
-4. Export a versioned JSON backup plus optional Markdown/CSV views.
-5. Report fields that could not be recovered instead of guessing them.
+## Data flow
 
-See [the research report](docs/research/existing-products-and-platforms.md) and
+1. The user opens Google Takeout with Photos selected.
+2. In Takeout, the user chooses **Add to Drive** and **.zip**.
+3. Google creates the archive in the user's Drive; no manual download is needed.
+4. The app requests the narrow `drive.file` OAuth scope.
+5. Drive Picker grants this app access only to the ZIP parts the user selects.
+6. A browser Web Worker reads selected byte ranges from Drive. It stops if
+   Drive does not honor range requests, preventing an accidental full transfer.
+7. The browser creates a versioned JSON manifest for the user to download.
+
+There is no application backend in the MVP. OAuth tokens, ZIP bytes, media
+prefixes, and output manifests are not sent to or stored by an app server.
+
+See [the architecture](docs/architecture.md),
+[the research report](docs/research/existing-products-and-platforms.md), and
 [the feasibility matrix](docs/research/feasibility.md).
 
-## Intended backup content
+## Local setup
 
-- Album name and description
-- Ordered album entries
-- Photo/video filenames and stable source references where available
-- Photo-level comments and likes, including authors and timestamps where
-  present in the source export
-- Album-level comments
-- Intermediate text, location, and map enrichments
-- Provenance for every recovered field
+Prerequisites: Node.js 20.19+ or 22.12+ and a Google Cloud project.
 
-## Non-goals
+1. Enable **Google Drive API** and **Google Picker API** in the project.
+2. Configure an OAuth consent screen. While the app is in testing, add the
+   Google accounts that will test it.
+3. Create an OAuth 2.0 Client ID of type **Web application**. Add
+   `http://localhost:5173` as an authorized JavaScript origin.
+4. Create a browser API key for Picker and restrict it to the app's web origins
+   and the Google Picker API.
+5. Copy `.env.example` to `.env.local` and provide:
+   - `VITE_GOOGLE_CLIENT_ID`: the web OAuth client ID
+   - `VITE_GOOGLE_API_KEY`: the browser API key
+   - `VITE_GOOGLE_CLOUD_PROJECT_NUMBER`: the numeric Cloud project number
+6. Install and run:
 
-- Backing up photo or video binaries
-- Modifying the user's Google Photos library
-- Claiming a complete backup when Google omits source data
-- Uploading a user's Takeout archive to a server by default
+   ```sh
+   npm install
+   npm run dev
+   ```
 
-## Proposed first milestone
+For production, add the production origin to both the OAuth client's authorized
+JavaScript origins and the API key website restrictions. Environment values
+prefixed with `VITE_` are public build-time configuration; never put a client
+secret in this project.
 
-Build an export-fixture inspector before the web UI. It should inventory the
-actual files and JSON shapes from several small, sanitized Takeout exports and
-produce a coverage report for each target field. The fixture study is required
-because Takeout formats change and public documentation does not specify the
-full Google Photos export schema.
+## Commands
+
+```sh
+npm run dev       # local development server
+npm run build     # type-check and create the production bundle
+npm test          # parser unit tests
+npm run preview   # preview the production bundle
+```
+
+## Current limits
+
+- Google still requires the user to initiate Takeout; there is no public API
+  that starts a Google Photos Takeout job for the app.
+- The MVP parses ZIP and ZIP64 archives, not TGZ archives or spanned ZIP disks.
+- JPEG EXIF is supported. Other photo formats remain represented through their
+  Takeout sidecars and filenames, with EXIF marked as unsupported.
+- Access tokens are short-lived and kept only in memory. A very long run may
+  require reconnecting and restarting; resumable parsing is a later milestone.
+- Takeout schema coverage needs validation against sanitized current fixtures,
+  especially for manual order, comments, likes, and interleaved enrichments.
+
+## Verification
+
+The repository includes tests for stored ZIP range reads, Unicode Takeout
+paths, manifest construction, sidecar/social-field mapping, and JPEG EXIF.
 
 ## License
 
